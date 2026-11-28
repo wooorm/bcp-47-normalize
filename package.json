@@ -23,6 +23,7 @@
     "xast-util-from-xml": "^4.0.0",
     "xo": "^5.0.0"
   },
+  "exports": "./index.js",
   "files": [
     "lib/",
     "index.d.ts.map",
@@ -49,7 +50,6 @@
     "tag"
   ],
   "license": "MIT",
-  "main": "./index.js",
   "name": "bcp-47-normalize",
   "prettier": {
     "bracketSpacing": false,
@@ -79,7 +79,6 @@
     "atLeast": 100,
     "strict": true
   },
-  "types": "./index.d.ts",
   "type": "module",
   "version": "2.4.0"
 }

@@ -36,7 +36,6 @@ const xoConfig = [
     files: ['package.json'],
     rules: {
       'package-json/no-orphan-types': 'off',
-      'package-json/prefer-exports': 'off',
       'package-json/require-engines': 'off',
       'package-json/sort-files': 'off',
       'package-json/sort-properties': 'off'
