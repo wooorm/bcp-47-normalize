@@ -1,10 +1,11 @@
 /**
- * @import {Message, Options} from './index.js'
+ * @import {Message, Options} from 'bcp-47-normalize'
  */
 
 import assert from 'node:assert/strict'
+import fs from 'node:fs/promises'
 import test from 'node:test'
-import {bcp47Normalize as normalize} from './index.js'
+import {bcp47Normalize as normalize} from 'bcp-47-normalize'
 
 test('bcp-47-normalize (basic)', async function (t) {
   await t.test('should throw without a value', async function () {
@@ -336,5 +337,190 @@ test('fixtures', async function (t) {
         assert.equal(normalize(from), to)
       })
     }
+  }
+})
+
+test('cldr', async function (t) {
+  // Known differences from CLDR, to fix.
+  const differences = new Set([
+    'aaa-Adlm-062-fonipa',
+    'aaa-Adlm-172-fonipa',
+    'aaa-Adlm-200-fonipa',
+    'aaa-Adlm-530-fonipa',
+    'aaa-Adlm-532-fonipa',
+    'aaa-Adlm-536-fonipa',
+    'aaa-Adlm-582-fonipa',
+    'aaa-Adlm-810-fonipa',
+    'aaa-Adlm-830-fonipa',
+    'aaa-Adlm-890-fonipa',
+    'aaa-Adlm-891-fonipa',
+    'aaa-Adlm-AN-fonipa',
+    'aaa-Adlm-CS-fonipa',
+    'aaa-Adlm-FQ-fonipa',
+    'aaa-Adlm-NT-fonipa',
+    'aaa-Adlm-PC-fonipa',
+    'aaa-Adlm-SU-fonipa',
+    'aaa-Adlm-YU-fonipa',
+    'aar-Adlm-AC-fonipa-saaho',
+    'aar-saaho',
+    'arm-Adlm-AC-arevela-arevmda-fonipa',
+    'arm-Adlm-AC-arevela-fonipa',
+    'arm-Adlm-AC-arevmda-fonipa',
+    'arm-arevela',
+    'arm-arevela-arevmda',
+    'arm-arevmda',
+    'art-Adlm-AC-fonipa-lojban',
+    'cel-Adlm-AC-fonipa-gaulish',
+    'cel-gaulish',
+    'chi-Adlm-AC-fonipa-guoyu',
+    'chi-Adlm-AC-fonipa-guoyu-hakka-xiang',
+    'chi-Adlm-AC-fonipa-hakka',
+    'chi-Adlm-AC-fonipa-hakka-xiang',
+    'chi-Adlm-AC-fonipa-xiang',
+    'chi-guoyu',
+    'chi-guoyu-hakka-xiang',
+    'chi-hakka',
+    'chi-hakka-xiang',
+    'chi-xiang',
+    'cmn-Adlm-AC-fonipa-guoyu',
+    'cmn-Adlm-AC-fonipa-guoyu-hakka-xiang',
+    'cmn-Adlm-AC-fonipa-hakka',
+    'cmn-Adlm-AC-fonipa-hakka-xiang',
+    'cmn-Adlm-AC-fonipa-xiang',
+    'cmn-guoyu',
+    'cmn-guoyu-hakka-xiang',
+    'cmn-hakka',
+    'cmn-hakka-xiang',
+    'cmn-xiang',
+    'eng-840-aaland',
+    'eng-Adlm-840-aaland-fonipa',
+    'eng-Adlm-AC-aaland-fonipa',
+    'eng-Adlm-AC-arevela-arevmda-fonipa',
+    'eng-Adlm-AC-arevela-fonipa',
+    'eng-Adlm-AC-fonipa-lojban',
+    'eng-Adlm-US-aaland-fonipa',
+    'eng-US-aaland',
+    'eng-aaland',
+    'eng-arevela',
+    'eng-arevela-arevmda',
+    'eng-lojban',
+    'hy-Adlm-AC-arevela-arevmda-fonipa',
+    'hy-arevmda-arevela',
+    'hye-Adlm-AC-arevela-arevmda-fonipa',
+    'hye-Adlm-AC-arevela-fonipa',
+    'hye-Adlm-AC-arevmda-fonipa',
+    'hye-arevela',
+    'hye-arevela-arevmda',
+    'hye-arevmda',
+    'nor-Adlm-AC-bokmal-fonipa',
+    'nor-Adlm-AC-bokmal-fonipa-nynorsk',
+    'nor-Adlm-AC-fonipa-nynorsk',
+    'nor-bokmal',
+    'nor-bokmal-nynorsk',
+    'nor-nynorsk',
+    'sgn-076',
+    'sgn-170',
+    'sgn-208',
+    'sgn-249',
+    'sgn-250',
+    'sgn-276',
+    'sgn-278',
+    'sgn-280',
+    'sgn-300',
+    'sgn-372',
+    'sgn-380',
+    'sgn-392',
+    'sgn-484',
+    'sgn-528',
+    'sgn-558',
+    'sgn-578',
+    'sgn-620',
+    'sgn-710',
+    'sgn-724',
+    'sgn-752',
+    'sgn-826',
+    'sgn-840',
+    'sgn-Adlm-076-fonipa',
+    'sgn-Adlm-170-fonipa',
+    'sgn-Adlm-208-fonipa',
+    'sgn-Adlm-249-fonipa',
+    'sgn-Adlm-250-fonipa',
+    'sgn-Adlm-276-fonipa',
+    'sgn-Adlm-278-fonipa',
+    'sgn-Adlm-280-fonipa',
+    'sgn-Adlm-300-fonipa',
+    'sgn-Adlm-372-fonipa',
+    'sgn-Adlm-380-fonipa',
+    'sgn-Adlm-392-fonipa',
+    'sgn-Adlm-484-fonipa',
+    'sgn-Adlm-528-fonipa',
+    'sgn-Adlm-558-fonipa',
+    'sgn-Adlm-578-fonipa',
+    'sgn-Adlm-620-fonipa',
+    'sgn-Adlm-710-fonipa',
+    'sgn-Adlm-724-fonipa',
+    'sgn-Adlm-752-fonipa',
+    'sgn-Adlm-826-fonipa',
+    'sgn-Adlm-840-fonipa',
+    'sgn-Adlm-DD-fonipa',
+    'sgn-Adlm-FX-fonipa',
+    'sgn-Adlm-UK-fonipa',
+    'sgn-DD',
+    'sgn-FX',
+    'sgn-UK',
+    'und-062',
+    'und-172',
+    'und-200',
+    'und-530',
+    'und-532',
+    'und-536',
+    'und-582',
+    'und-810',
+    'und-830',
+    'und-890',
+    'und-891',
+    'und-AN',
+    'und-CS',
+    'und-FQ',
+    'und-NT',
+    'und-PC',
+    'und-SU',
+    'und-YU',
+    'zh-Adlm-AC-fonipa-guoyu',
+    'zh-Adlm-AC-fonipa-guoyu-hakka-xiang',
+    'zh-Adlm-AC-fonipa-hakka',
+    'zh-Adlm-AC-fonipa-hakka-xiang',
+    'zh-Adlm-AC-fonipa-xiang',
+    'zh-guoyu-hakka-xiang',
+    'zh-hakka-xiang',
+    'zho-Adlm-AC-fonipa-guoyu',
+    'zho-Adlm-AC-fonipa-guoyu-hakka-xiang',
+    'zho-Adlm-AC-fonipa-hakka',
+    'zho-Adlm-AC-fonipa-hakka-xiang',
+    'zho-Adlm-AC-fonipa-xiang',
+    'zho-guoyu',
+    'zho-guoyu-hakka-xiang',
+    'zho-hakka',
+    'zho-hakka-xiang',
+    'zho-xiang'
+  ])
+  const document = String(
+    await fs.readFile(new URL('locale-canonicalization.txt', import.meta.url))
+  )
+
+  for (const line of document.split('\n')) {
+    if (!line || line.charAt(0) === '#') continue
+
+    const [from, to] = line.split(';').map((d) => d.trim().replaceAll('_', '-'))
+
+    // eslint-disable-next-line no-await-in-loop -- cases are checked in order.
+    await t.test(
+      '`' + from + '` -> `' + to + '`',
+      {todo: differences.has(from)},
+      async function () {
+        // Compare normalized, as `bcp47Normalize` also removes likely subtags.
+        assert.equal(normalize(from), normalize(to))
+      }
+    )
   }
 })

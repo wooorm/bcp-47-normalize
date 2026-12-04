@@ -93,20 +93,15 @@ await fs.writeFile(
   ].join('\n')
 )
 
-// Aliases from the same CLDR release as `cldr-core` (`49` -> `release-49`,
-// `48.1` -> `release-48-1`).
-const endpoint =
-  'https://raw.githubusercontent.com/unicode-org/cldr/release-' +
-  version._cldrVersion.replaceAll('.', '-') +
-  '/common/supplemental/supplementalMetadata.xml'
+const text = await fetchCldr('common/supplemental/supplementalMetadata.xml')
 
-const response = await fetch(endpoint)
-
-if (!response.ok) {
-  throw new Error('Cannot fetch `' + endpoint + '`: ' + response.status)
-}
-
-const text = await response.text()
+await fs.mkdir(new URL('test/', import.meta.url), {recursive: true})
+await fs.writeFile(
+  new URL('test/locale-canonicalization.txt', import.meta.url),
+  await fetchCldr(
+    'common/testData/localeIdentifiers/localeCanonicalization.txt'
+  )
+)
 
 /** @type {Array<FieldChange>} */
 const fields = []
@@ -314,6 +309,30 @@ function cased(field, value) {
   if (field === 'region') return value.toUpperCase()
   if (field === 'script') return value.charAt(0).toUpperCase() + value.slice(1)
   return value
+}
+
+/**
+ * Fetch a file from the CLDR release that `cldr-core` is from.
+ *
+ * @param {string} path
+ *   Path in the CLDR repository.
+ * @returns {Promise<string>}
+ *   File.
+ */
+async function fetchCldr(path) {
+  // `49` -> `release-49`, `48.1` -> `release-48-1`.
+  const endpoint =
+    'https://raw.githubusercontent.com/unicode-org/cldr/release-' +
+    version._cldrVersion.replaceAll('.', '-') +
+    '/' +
+    path
+  const response = await fetch(endpoint)
+
+  if (!response.ok) {
+    throw new Error('Cannot fetch `' + endpoint + '`: ' + response.status)
+  }
+
+  return response.text()
 }
 
 /**

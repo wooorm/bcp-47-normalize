@@ -70,7 +70,7 @@
     "format": "remark --frail --output --quiet -- . && prettier --log-level warn --write -- . && xo --fix",
     "generate": "node --conditions development build.js",
     "prepack": "npm run generate && npm run build && npm run format",
-    "test-api": "node --conditions development test.js",
+    "test-api": "node --conditions development test/index.js",
     "test-coverage": "c8 --100 --reporter lcov -- npm run test-api",
     "test": "npm run generate && npm run build && npm run format && npm run test-coverage"
   },
