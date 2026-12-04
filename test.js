@@ -6,34 +6,41 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {bcp47Normalize as normalize} from './index.js'
 
-const own = {}.hasOwnProperty
-
 test('bcp-47-normalize (basic)', async function (t) {
-  assert.throws(
-    function () {
+  await t.test('should throw without a value', async function () {
+    assert.throws(function () {
       // @ts-expect-error: check that the runtime throws.
       normalize()
-    },
-    /Unexpected `tag` `undefined`, expected `string`/,
-    'should throw without a value'
-  )
-  assert.equal(normalize(''), '', 'should not fail on an empty string')
-  assert.equal(normalize('en-us'), 'en', 'should normalize')
-  assert.equal(normalize('EN-CYRL-gb'), 'en-Cyrl-GB', 'should fix casing')
+    }, /Unexpected `tag` `undefined`, expected `string`/)
+  })
 
-  assert.equal(
-    normalize('en-gb-abcdefghi'),
-    '',
-    'should return empty if the tag is invalid by default'
+  await t.test('should not fail on an empty string', async function () {
+    assert.equal(normalize(''), '')
+  })
+
+  await t.test('should normalize', async function () {
+    assert.equal(normalize('en-us'), 'en')
+  })
+
+  await t.test('should fix casing', async function () {
+    assert.equal(normalize('EN-CYRL-gb'), 'en-Cyrl-GB')
+  })
+
+  await t.test(
+    'should return empty if the tag is invalid by default',
+    async function () {
+      assert.equal(normalize('en-gb-abcdefghi'), '')
+    }
   )
 
-  assert.equal(
-    normalize('en-gb-abcdefghi', {forgiving: true}),
-    'en-GB',
-    'should ignore trailing stuff in forgiving mode'
+  await t.test(
+    'should ignore trailing stuff in forgiving mode',
+    async function () {
+      assert.equal(normalize('en-gb-abcdefghi', {forgiving: true}), 'en-GB')
+    }
   )
 
-  await t.test('should emit messages from `bcp-47`', function () {
+  await t.test('should emit messages from `bcp-47`', async function () {
     /** @type {Array<Message>} */
     const messages = []
 
@@ -56,55 +63,61 @@ test('bcp-47-normalize (basic)', async function (t) {
     ])
   })
 
-  await t.test('should emit if deprecated regions can’t be fixed', function () {
-    /** @type {Array<Message>} */
-    const messages = []
+  await t.test(
+    'should emit if deprecated regions can’t be fixed',
+    async function () {
+      /** @type {Array<Message>} */
+      const messages = []
 
-    normalize('pap-AN', {
-      onmessage(message) {
-        messages.push(message)
-      }
-    })
+      normalize('pap-AN', {
+        onmessage(message) {
+          messages.push(message)
+        }
+      })
 
-    assert.deepEqual(messages, [
-      {
-        actual: 'AN',
-        expected: ['CW', 'SX', 'BQ'],
-        fatal: false,
-        range: [4, 6],
-        reason:
-          'Unexpected deprecated region `AN`, expected one of `CW`, `SX`, `BQ`',
-        ruleId: 'region-deprecated',
-        source: 'bcp-47-normalize'
-      }
-    ])
-  })
-
-  await t.test('should emit the range of a deprecated region', function () {
-    /** @type {Array<Message>} */
-    const messages = []
-    /** @type {Options} */
-    const options = {
-      onmessage(message) {
-        messages.push(message)
-      }
+      assert.deepEqual(messages, [
+        {
+          actual: 'AN',
+          expected: ['CW', 'SX', 'BQ'],
+          fatal: false,
+          range: [4, 6],
+          reason:
+            'Unexpected deprecated region `AN`, expected one of `CW`, `SX`, `BQ`',
+          ruleId: 'region-deprecated',
+          source: 'bcp-47-normalize'
+        }
+      ])
     }
+  )
 
-    normalize('an-an', options)
-    normalize('SR-Latn-YU', options)
+  await t.test(
+    'should emit the range of a deprecated region',
+    async function () {
+      /** @type {Array<Message>} */
+      const messages = []
+      /** @type {Options} */
+      const options = {
+        onmessage(message) {
+          messages.push(message)
+        }
+      }
 
-    assert.deepEqual(
-      messages.map((d) => d.range),
-      [
-        [3, 5],
-        [8, 10]
-      ]
-    )
-  })
+      normalize('an-an', options)
+      normalize('SR-Latn-YU', options)
+
+      assert.deepEqual(
+        messages.map((d) => d.range),
+        [
+          [3, 5],
+          [8, 10]
+        ]
+      )
+    }
+  )
 
   await t.test(
     'should not emit if there are no deprecated regions',
-    function () {
+    async function () {
       /** @type {Array<Message>} */
       const messages = []
 
@@ -119,114 +132,105 @@ test('bcp-47-normalize (basic)', async function (t) {
   )
 })
 
-test('bcp-47-normalize (normalize)', function () {
-  assert.equal(
-    normalize('art-lojban'),
-    'jbo',
-    'should normalize a deprecated regular language'
+test('bcp-47-normalize (normalize)', async function (t) {
+  await t.test(
+    'should normalize a deprecated regular language',
+    async function () {
+      assert.equal(normalize('art-lojban'), 'jbo')
+    }
   )
 
-  assert.equal(
-    normalize('i-klingon'),
-    'tlh',
-    'should normalize a deprecated irregular language'
+  await t.test(
+    'should normalize a deprecated irregular language',
+    async function () {
+      assert.equal(normalize('i-klingon'), 'tlh')
+    }
   )
 
-  assert.equal(
-    normalize('in'),
-    'id',
-    'should normalize a deprecated language (two-letter)'
+  await t.test(
+    'should normalize a deprecated language (two-letter)',
+    async function () {
+      assert.equal(normalize('in'), 'id')
+    }
   )
 
-  assert.equal(
-    normalize('krm'),
-    'bmf',
-    'should normalize a deprecated language (three-letter)'
+  await t.test(
+    'should normalize a deprecated language (three-letter)',
+    async function () {
+      assert.equal(normalize('krm'), 'bmf')
+    }
   )
 
-  assert.equal(
-    normalize('no-bokmal'),
-    'nb',
-    'should normalize a deprecated variant'
-  )
+  await t.test('should normalize a deprecated variant', async function () {
+    assert.equal(normalize('no-bokmal'), 'nb')
+  })
 
-  assert.equal(normalize('pa-pk'), 'pa-PK', 'should normalize to add a script')
+  await t.test('should normalize to add a script', async function () {
+    assert.equal(normalize('pa-pk'), 'pa-PK')
+  })
 
-  assert.equal(
-    normalize('ha-latn-gh'),
-    'ha-GH',
-    'should normalize to remove a script'
-  )
+  await t.test('should normalize to remove a script', async function () {
+    assert.equal(normalize('ha-latn-gh'), 'ha-GH')
+  })
 
-  assert.equal(
-    normalize('nld'),
-    'nl',
-    'should normalize overlong language codes'
-  )
+  await t.test('should normalize overlong language codes', async function () {
+    assert.equal(normalize('nld'), 'nl')
+  })
 
-  assert.equal(normalize('aju'), 'jrb', 'should normalize macrolanguages codes')
+  await t.test('should normalize macrolanguages codes', async function () {
+    assert.equal(normalize('aju'), 'jrb')
+  })
 
-  assert.equal(normalize('alb'), 'sq', 'should normalize bibliographic codes')
+  await t.test('should normalize bibliographic codes', async function () {
+    assert.equal(normalize('alb'), 'sq')
+  })
 
-  assert.equal(normalize('en-qaai'), 'en-Zinh', 'should normalize scripts')
+  await t.test('should normalize scripts', async function () {
+    assert.equal(normalize('en-qaai'), 'en-Zinh')
+  })
 
-  assert.equal(
-    normalize('en-bu'),
-    'en-MM',
-    'should normalize deprecated regions'
-  )
+  await t.test('should normalize deprecated regions', async function () {
+    assert.equal(normalize('en-bu'), 'en-MM')
+  })
 
-  assert.equal(
-    normalize('en-784'),
-    'en-AE',
-    'should normalize overlong regions'
-  )
+  await t.test('should normalize overlong regions', async function () {
+    assert.equal(normalize('en-784'), 'en-AE')
+  })
 
-  assert.equal(
-    normalize('sv-aaland'),
-    'sv-AX',
-    'should normalize legacy variants (1)'
-  )
+  await t.test('should normalize legacy variants (1)', async function () {
+    assert.equal(normalize('sv-aaland'), 'sv-AX')
+  })
 
-  assert.equal(
-    normalize('el-polytoni'),
-    'el-polyton',
-    'should normalize legacy variants (2)'
-  )
+  await t.test('should normalize legacy variants (2)', async function () {
+    assert.equal(normalize('el-polytoni'), 'el-polyton')
+  })
 
-  assert.equal(
-    normalize('hy-arevela'),
-    'hy',
-    'should normalize legacy variants (3)'
-  )
+  await t.test('should normalize legacy variants (3)', async function () {
+    assert.equal(normalize('hy-arevela'), 'hy')
+  })
 
-  assert.equal(
-    normalize('hy-arevmda'),
-    'hyw',
-    'should normalize legacy variants (4)'
-  )
+  await t.test('should normalize legacy variants (4)', async function () {
+    assert.equal(normalize('hy-arevmda'), 'hyw')
+  })
 
-  assert.equal(
-    normalize('el-polytoni-polyton'),
-    'el-polyton',
-    'should not duplicate new variants (1)'
-  )
-  assert.equal(
-    normalize('el-polyton-polytoni'),
-    'el-polyton',
-    'should not duplicate new variants (2)'
-  )
+  await t.test('should not duplicate new variants (1)', async function () {
+    assert.equal(normalize('el-polytoni-polyton'), 'el-polyton')
+  })
 
-  assert.equal(normalize('nl-nl'), 'nl', 'should normalize default regions')
+  await t.test('should not duplicate new variants (2)', async function () {
+    assert.equal(normalize('el-polyton-polytoni'), 'el-polyton')
+  })
 
-  assert.equal(
-    normalize('en-b-warble-a-warble'),
-    'en-a-warble-b-warble',
-    'should canonicalize extension sequences'
-  )
+  await t.test('should normalize default regions', async function () {
+    assert.equal(normalize('nl-nl'), 'nl')
+  })
+
+  await t.test('should canonicalize extension sequences', async function () {
+    assert.equal(normalize('en-b-warble-a-warble'), 'en-a-warble-b-warble')
+  })
 })
 
-test('fixtures', function () {
+test('fixtures', async function (t) {
   /** @type {Record<string, string>} */
   const fixtures = {
     afb: 'afb',
@@ -324,9 +328,13 @@ test('fixtures', function () {
   let from
 
   for (from in fixtures) {
-    if (own.call(fixtures, from)) {
+    if (Object.hasOwn(fixtures, from)) {
       const to = fixtures[from]
-      assert.equal(normalize(from), to, '`' + from + '` -> `' + to + '`')
+
+      // eslint-disable-next-line no-await-in-loop -- fixtures are checked in order.
+      await t.test('`' + from + '` -> `' + to + '`', async function () {
+        assert.equal(normalize(from), to)
+      })
     }
   }
 })

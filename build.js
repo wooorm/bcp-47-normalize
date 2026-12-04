@@ -57,8 +57,6 @@ import {fromXml} from 'xast-util-from-xml'
 import {visit} from 'unist-util-visit'
 import {parse, stringify} from 'bcp-47'
 
-const own = {}.hasOwnProperty
-
 /** @type {LikelySubtagsData} */
 const data = JSON.parse(
   String(
@@ -79,7 +77,7 @@ const likely = {}
 let key
 
 for (key in likelySubtags) {
-  if (own.call(likelySubtags, key)) {
+  if (Object.hasOwn(likelySubtags, key)) {
     likely[stringify(parse(key))] = stringify(parse(likelySubtags[key]))
   }
 }
