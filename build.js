@@ -105,6 +105,8 @@ await fs.writeFile(
 
 /** @type {Array<FieldChange>} */
 const fields = []
+/** @type {Record<string, string>} */
+const legacy = {}
 /** @type {Record<string, Record<string, Array<string>>>} */
 const many = {}
 /** @type {Array<TagChange>} */
@@ -157,6 +159,21 @@ await fs.writeFile(
     ' * @type {{region: Record<string, Array<string>>}}',
     ' */',
     'export const many = ' + JSON.stringify(many, null, 2),
+    ''
+  ].join('\n')
+)
+
+await fs.writeFile(
+  new URL('lib/legacy.js', import.meta.url),
+  [
+    '/**',
+    " * @import {Irregular, Regular} from 'bcp-47'",
+    ' */',
+    '',
+    '/**',
+    ' * @type {Record<Irregular | Regular, string>}',
+    ' */',
+    'export const legacy = ' + JSON.stringify(legacy, undefined, 2),
     ''
   ].join('\n')
 )
@@ -249,7 +266,18 @@ function onelement(node) {
     const schema = parse(from, {normalize: false})
 
     if (schema && (schema.type === 'irregular' || schema.type === 'regular')) {
-      console.warn('Ignoring normalized value: %s -> %s', from, to)
+      // Whole legacy tags (`cel-gaulish` -> `xtg`).
+      legacy[schema.value] = stringify(parse(to))
+
+      // Regular legacy tags that are a language and a variant are also rules
+      // for tags with more subtags (`zh-hakka` -> `hak`).
+      if (
+        schema.type === 'regular' &&
+        schema.value.split('-', 2)[1].length > 4
+      ) {
+        match.push({from: schema.value, to: stringify(parse(to))})
+      }
+
       return
     }
 

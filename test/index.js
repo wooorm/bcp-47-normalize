@@ -186,7 +186,7 @@ test('fixtures', async function (t) {
     ast: 'ast',
     'az-arab-x-aze-derbend': 'az-IR-x-aze-derbend',
     'az-latn': 'az',
-    'cel-gaulish': 'cel-gaulish',
+    'cel-gaulish': 'xtg',
     'cmn-hans-cn': 'zh',
     'de-de-1901': 'de-1901',
     'de-de-x-goethe': 'de-x-goethe',
@@ -222,12 +222,12 @@ test('fixtures', async function (t) {
     'hy-latn-it-arevela': 'hy-Latn-IT',
     'i-ami': 'ami',
     'i-bnn': 'bnn',
-    'i-default': 'i-default',
-    'i-enochian': 'i-enochian',
+    'i-default': 'en-x-i-default',
+    'i-enochian': 'en-x-i-enochian',
     'i-hak': 'hak',
     'i-klingon': 'tlh',
     'i-lux': 'lb',
-    'i-mingo': 'i-mingo',
+    'i-mingo': 'see-x-i-mingo',
     'i-navajo': 'nv',
     'i-pwn': 'pwn',
     'i-tao': 'tao',
@@ -264,7 +264,7 @@ test('fixtures', async function (t) {
     'zh-guoyu': 'zh',
     'zh-hakka': 'hak',
     'zh-min-nan': 'nan',
-    'zh-min': 'zh-min',
+    'zh-min': 'nan-x-zh-min',
     'zh-xiang': 'hsn',
     'zh-yue-hk': 'yue',
     'zh-yue': 'yue',
@@ -287,49 +287,6 @@ test('fixtures', async function (t) {
 })
 
 test('cldr', async function (t) {
-  // Known differences from CLDR, to fix.
-  const differences = new Set([
-    'art-Adlm-AC-fonipa-lojban',
-    'cel-Adlm-AC-fonipa-gaulish',
-    'cel-gaulish',
-    'chi-Adlm-AC-fonipa-guoyu',
-    'chi-Adlm-AC-fonipa-guoyu-hakka-xiang',
-    'chi-Adlm-AC-fonipa-hakka',
-    'chi-Adlm-AC-fonipa-hakka-xiang',
-    'chi-Adlm-AC-fonipa-xiang',
-    'chi-guoyu',
-    'chi-guoyu-hakka-xiang',
-    'chi-hakka',
-    'chi-hakka-xiang',
-    'chi-xiang',
-    'cmn-Adlm-AC-fonipa-guoyu',
-    'cmn-Adlm-AC-fonipa-guoyu-hakka-xiang',
-    'cmn-Adlm-AC-fonipa-hakka',
-    'cmn-Adlm-AC-fonipa-hakka-xiang',
-    'cmn-Adlm-AC-fonipa-xiang',
-    'cmn-guoyu',
-    'cmn-guoyu-hakka-xiang',
-    'cmn-hakka',
-    'cmn-hakka-xiang',
-    'cmn-xiang',
-    'zh-Adlm-AC-fonipa-guoyu',
-    'zh-Adlm-AC-fonipa-guoyu-hakka-xiang',
-    'zh-Adlm-AC-fonipa-hakka',
-    'zh-Adlm-AC-fonipa-hakka-xiang',
-    'zh-Adlm-AC-fonipa-xiang',
-    'zh-guoyu-hakka-xiang',
-    'zh-hakka-xiang',
-    'zho-Adlm-AC-fonipa-guoyu',
-    'zho-Adlm-AC-fonipa-guoyu-hakka-xiang',
-    'zho-Adlm-AC-fonipa-hakka',
-    'zho-Adlm-AC-fonipa-hakka-xiang',
-    'zho-Adlm-AC-fonipa-xiang',
-    'zho-guoyu',
-    'zho-guoyu-hakka-xiang',
-    'zho-hakka',
-    'zho-hakka-xiang',
-    'zho-xiang'
-  ])
   const document = String(
     await fs.readFile(new URL('locale-canonicalization.txt', import.meta.url))
   )
@@ -340,13 +297,8 @@ test('cldr', async function (t) {
     const [from, to] = line.split(';').map((d) => d.trim().replaceAll('_', '-'))
 
     // eslint-disable-next-line no-await-in-loop -- cases are checked in order.
-    await t.test(
-      '`' + from + '` -> `' + to + '`',
-      {todo: differences.has(from)},
-      async function () {
-        // Compare normalized, as `bcp47Normalize` also removes likely subtags.
-        assert.equal(normalize(from), normalize(to))
-      }
-    )
+    await t.test('`' + from + '` -> `' + to + '`', function () {
+      assert.equal(normalize(from), normalize(to))
+    })
   }
 })
