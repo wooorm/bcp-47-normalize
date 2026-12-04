@@ -1,5 +1,5 @@
 /**
- * @import {Message, Options} from 'bcp-47-normalize'
+ * @import {Message} from 'bcp-47'
  */
 
 import assert from 'node:assert/strict'
@@ -63,74 +63,6 @@ test('bcp-47-normalize (basic)', async function (t) {
       }
     ])
   })
-
-  await t.test(
-    'should emit if deprecated regions can’t be fixed',
-    async function () {
-      /** @type {Array<Message>} */
-      const messages = []
-
-      normalize('pap-AN', {
-        onmessage(message) {
-          messages.push(message)
-        }
-      })
-
-      assert.deepEqual(messages, [
-        {
-          actual: 'AN',
-          expected: ['CW', 'SX', 'BQ'],
-          fatal: false,
-          range: [4, 6],
-          reason:
-            'Unexpected deprecated region `AN`, expected one of `CW`, `SX`, `BQ`',
-          ruleId: 'region-deprecated',
-          source: 'bcp-47-normalize'
-        }
-      ])
-    }
-  )
-
-  await t.test(
-    'should emit the range of a deprecated region',
-    async function () {
-      /** @type {Array<Message>} */
-      const messages = []
-      /** @type {Options} */
-      const options = {
-        onmessage(message) {
-          messages.push(message)
-        }
-      }
-
-      normalize('an-an', options)
-      normalize('SR-Latn-YU', options)
-
-      assert.deepEqual(
-        messages.map((d) => d.range),
-        [
-          [3, 5],
-          [8, 10]
-        ]
-      )
-    }
-  )
-
-  await t.test(
-    'should not emit if there are no deprecated regions',
-    async function () {
-      /** @type {Array<Message>} */
-      const messages = []
-
-      normalize('pap-cw', {
-        onmessage(message) {
-          messages.push(message)
-        }
-      })
-
-      assert.deepEqual(messages, [])
-    }
-  )
 })
 
 test('bcp-47-normalize (normalize)', async function (t) {
@@ -222,6 +154,20 @@ test('bcp-47-normalize (normalize)', async function (t) {
     assert.equal(normalize('el-polyton-polytoni'), 'el-polyton')
   })
 
+  await t.test(
+    'should replace a split region with the likely region',
+    async function () {
+      assert.equal(normalize('pap-AN'), 'pap')
+    }
+  )
+
+  await t.test(
+    'should replace a split region with the first region otherwise',
+    async function () {
+      assert.equal(normalize('nl-AN'), 'nl-CW')
+    }
+  )
+
   await t.test('should normalize default regions', async function () {
     assert.equal(normalize('nl-nl'), 'nl')
   })
@@ -258,7 +204,7 @@ test('fixtures', async function (t) {
     'pt-br': 'pt',
     'az-arab-ir': 'az-IR',
     'sl-cyrl-yu-rozaj-solba-1994-b-1234-a-Foobar-x-b-1234-a-Foobar':
-      'sl-Cyrl-YU-1994-rozaj-solba-a-foobar-b-1234-x-b-1234-a-foobar',
+      'sl-Cyrl-RS-1994-rozaj-solba-a-foobar-b-1234-x-b-1234-a-foobar',
     'en-gb-oed': 'en-GB-oxendict',
     'en-us-u-islamcal': 'en-u-islamcal',
     'en-us': 'en',
@@ -343,24 +289,6 @@ test('fixtures', async function (t) {
 test('cldr', async function (t) {
   // Known differences from CLDR, to fix.
   const differences = new Set([
-    'aaa-Adlm-062-fonipa',
-    'aaa-Adlm-172-fonipa',
-    'aaa-Adlm-200-fonipa',
-    'aaa-Adlm-530-fonipa',
-    'aaa-Adlm-532-fonipa',
-    'aaa-Adlm-536-fonipa',
-    'aaa-Adlm-582-fonipa',
-    'aaa-Adlm-810-fonipa',
-    'aaa-Adlm-830-fonipa',
-    'aaa-Adlm-890-fonipa',
-    'aaa-Adlm-891-fonipa',
-    'aaa-Adlm-AN-fonipa',
-    'aaa-Adlm-CS-fonipa',
-    'aaa-Adlm-FQ-fonipa',
-    'aaa-Adlm-NT-fonipa',
-    'aaa-Adlm-PC-fonipa',
-    'aaa-Adlm-SU-fonipa',
-    'aaa-Adlm-YU-fonipa',
     'art-Adlm-AC-fonipa-lojban',
     'cel-Adlm-AC-fonipa-gaulish',
     'cel-gaulish',
@@ -384,24 +312,6 @@ test('cldr', async function (t) {
     'cmn-hakka',
     'cmn-hakka-xiang',
     'cmn-xiang',
-    'und-062',
-    'und-172',
-    'und-200',
-    'und-530',
-    'und-532',
-    'und-536',
-    'und-582',
-    'und-810',
-    'und-830',
-    'und-890',
-    'und-891',
-    'und-AN',
-    'und-CS',
-    'und-FQ',
-    'und-NT',
-    'und-PC',
-    'und-SU',
-    'und-YU',
     'zh-Adlm-AC-fonipa-guoyu',
     'zh-Adlm-AC-fonipa-guoyu-hakka-xiang',
     'zh-Adlm-AC-fonipa-hakka',

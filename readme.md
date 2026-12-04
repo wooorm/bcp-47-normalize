@@ -14,8 +14,6 @@ Normalize, canonicalize, and format [BCP 47][ietf-bcp-47] tags.
 * [Install](#install)
 * [Use](#use)
 * [API](#api)
-  * [`Message`](#message)
-  * [`OnMessage`](#onmessage)
   * [`Options`](#options)
   * [`bcp47Normalize(tag[, options])`](#bcp47normalizetag-options)
 * [Compatibility](#compatibility)
@@ -101,49 +99,8 @@ zh-hans-cn -> zh
 This package exports the identifier
 [`bcp47Normalize`][api-bcp-47-normalize].
 There is no default export.
-It exports the additional [TypeScript][] types
-[`Message`][api-message],
-[`OnMessage`][api-on-message], and
+It exports the additional [TypeScript][] type
 [`Options`][api-options].
-
-### `Message`
-
-Message about a problem in a tag (TypeScript type).
-
-Either [`Message` from `bcp-47`][github-bcp-47-message] or a message about a
-deprecated region that cannot be replaced automatically,
-because it was split into multiple regions:
-
-###### Fields
-
-* `actual` (`string`)
-  — region in the tag, such as `AN`
-* `expected` (`Array<string>`)
-  — regions to choose from, such as `CW`, `SX`, and `BQ`
-* `fatal` (`false`)
-  — whether the tag could not be normalized (never)
-* `range` (`[start: number, end: number]`)
-  — offsets of the region in the tag
-  (0-indexed start, and the index after the end)
-* `reason` (`string`)
-  — reason for the message, in English (uses markdown)
-* `ruleId` (`'region-deprecated'`)
-  — category of the message
-* `source` (`'bcp-47-normalize'`)
-  — namespace of the message
-
-### `OnMessage`
-
-Called when a problem is found (TypeScript type).
-
-###### Parameters
-
-* `message` ([`Message`][api-message])
-  — message about a problem in a tag
-
-###### Returns
-
-Nothing (`undefined`).
 
 ### `Options`
 
@@ -156,11 +113,10 @@ Configuration for [`bcp47Normalize`][api-bcp-47-normalize]
   — keep what was found before a fatal problem,
   instead of returning an empty string;
   passed to `bcp-47` as [`options.forgiving`][github-bcp-47-options]
-* `onmessage` ([`OnMessage`][api-on-message], optional)
+* `onmessage` ([`OnMessage` from `bcp-47`][github-bcp-47-on-message],
+  optional)
   — called when a problem is found;
-  passed to `bcp-47` as [`options.onmessage`][github-bcp-47-options],
-  and additionally called for deprecated regions that cannot be replaced
-  automatically
+  passed to `bcp-47` as [`options.onmessage`][github-bcp-47-options]
 
 ### `bcp47Normalize(tag[, options])`
 
@@ -222,10 +178,6 @@ See [How to Contribute to Open Source][opensource-guide-contribute].
 
 [api-bcp-47-normalize]: #bcp47normalizetag-options
 
-[api-message]: #message
-
-[api-on-message]: #onmessage
-
 [api-options]: #options
 
 [badge-build-image]: https://github.com/wooorm/bcp-47-normalize/workflows/main/badge.svg
@@ -252,7 +204,7 @@ See [How to Contribute to Open Source][opensource-guide-contribute].
 
 [github-bcp-47-match]: https://github.com/wooorm/bcp-47-match
 
-[github-bcp-47-message]: https://github.com/wooorm/bcp-47#message
+[github-bcp-47-on-message]: https://github.com/wooorm/bcp-47#onmessage
 
 [github-bcp-47-options]: https://github.com/wooorm/bcp-47#options
 
