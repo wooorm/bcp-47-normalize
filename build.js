@@ -112,7 +112,6 @@ const many = {}
 /** @type {Array<TagChange>} */
 const match = []
 const suffix = 'Alias'
-let seenHeploc = false
 const ignore = new Set([
   // Subdivisions (ISO 3166-2) are not used in BCP 47 tags.
   'subdivision',
@@ -206,7 +205,6 @@ await fs.writeFile(
  * @returns {undefined}
  *   Nothing.
  */
-/* eslint-disable-next-line complexity */
 function onelement(node) {
   let {name} = node
   const attributes = node.attributes || {}
@@ -282,39 +280,6 @@ function onelement(node) {
     }
 
     match.push({from: stringify(schema), to: stringify(parse(to))})
-  } else if (name === 'variants') {
-    if (from === 'aaland' && to === 'ax') {
-      fields.push({
-        from: {field: name, value: from},
-        to: {field: 'region', value: cased('region', to)}
-      })
-    } else if (from === 'heploc' && to === 'alalc97') {
-      if (seenHeploc) {
-        console.warn('Ignoring double heploc alias')
-        return
-      }
-
-      seenHeploc = true
-      fields.push({
-        from: {field: name, value: from},
-        to: {field: name, value: to}
-      })
-    } else if (from === 'polytoni' && to === 'polyton') {
-      fields.push({
-        from: {field: name, value: from},
-        to: {field: name, value: to}
-      })
-    } else if (
-      (from === 'arevela' && to === 'hy') ||
-      (from === 'arevmda' && to === 'hyw')
-    ) {
-      fields.push({
-        from: {field: name, value: from},
-        to: {field: 'language', value: to}
-      })
-    } else {
-      console.warn('Ignoring unknown variant alias', from, to)
-    }
   } else {
     fields.push({
       from: {field: name, value: cased(name, from)},
