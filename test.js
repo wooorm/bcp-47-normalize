@@ -62,12 +62,12 @@ test('bcp-47-normalize (basic)', async function (t) {
 
     assert.deepEqual(messages, [
       {
-        actual: 'an',
-        expected: ['cw', 'sx', 'bq'],
+        actual: 'AN',
+        expected: ['CW', 'SX', 'BQ'],
         fatal: false,
         range: [4, 6],
         reason:
-          'Unexpected deprecated region `an`, expected one of `cw`, `sx`, `bq`',
+          'Unexpected deprecated region `AN`, expected one of `CW`, `SX`, `BQ`',
         ruleId: 'region-deprecated',
         source: 'bcp-47-normalize'
       }

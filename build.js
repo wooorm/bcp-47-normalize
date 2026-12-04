@@ -55,7 +55,7 @@
 import fs from 'node:fs/promises'
 import {fromXml} from 'xast-util-from-xml'
 import {visit} from 'unist-util-visit'
-import {parse} from 'bcp-47'
+import {parse, stringify} from 'bcp-47'
 
 const own = {}.hasOwnProperty
 
@@ -80,7 +80,7 @@ let key
 
 for (key in likelySubtags) {
   if (own.call(likelySubtags, key)) {
-    likely[key.toLowerCase()] = likelySubtags[key].toLowerCase()
+    likely[stringify(parse(key))] = stringify(parse(likelySubtags[key]))
   }
 }
 
@@ -240,7 +240,7 @@ function onelement(node) {
       many[name] = {}
     }
 
-    many[name][from] = allTo
+    many[name][from.toUpperCase()] = allTo.map((d) => d.toUpperCase())
     return
   }
 
@@ -255,17 +255,17 @@ function onelement(node) {
   if (name === 'language') {
     const schema = parse(from, {normalize: false})
 
-    if (schema?.type === 'irregular' || schema?.type === 'regular') {
+    if (schema && (schema.type === 'irregular' || schema.type === 'regular')) {
       console.warn('Ignoring normalized value: %s -> %s', from, to)
       return
     }
 
-    match.push({from, to})
+    match.push({from: stringify(schema), to: stringify(parse(to))})
   } else if (name === 'variants') {
     if (from === 'aaland' && to === 'ax') {
       fields.push({
         from: {field: name, value: from},
-        to: {field: 'region', value: to}
+        to: {field: 'region', value: cased('region', to)}
       })
     } else if (from === 'heploc' && to === 'alalc97') {
       if (seenHeploc) {
@@ -296,10 +296,26 @@ function onelement(node) {
     }
   } else {
     fields.push({
-      from: {field: name, value: from},
-      to: {field: name, value: to}
+      from: {field: name, value: cased(name, from)},
+      to: {field: name, value: cased(name, to)}
     })
   }
+}
+
+/**
+ * Turn a subtag into its canonical casing.
+ *
+ * @param {string} field
+ *   Field of the subtag.
+ * @param {string} value
+ *   Lowercase subtag.
+ * @returns {string}
+ *   Subtag in canonical casing.
+ */
+function cased(field, value) {
+  if (field === 'region') return value.toUpperCase()
+  if (field === 'script') return value.charAt(0).toUpperCase() + value.slice(1)
+  return value
 }
 
 /**
