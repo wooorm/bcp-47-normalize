@@ -9,8 +9,14 @@ import {bcp47Normalize as normalize} from './index.js'
 const own = {}.hasOwnProperty
 
 test('bcp-47-normalize (basic)', async function (t) {
-  // @ts-expect-error runtime.
-  assert.equal(normalize(), '', 'should not fail on without a value')
+  assert.throws(
+    function () {
+      // @ts-expect-error: check that the runtime throws.
+      normalize()
+    },
+    /Unexpected `tag` `undefined`, expected `string`/,
+    'should throw without a value'
+  )
   assert.equal(normalize(''), '', 'should not fail on an empty string')
   assert.equal(normalize('en-us'), 'en', 'should normalize')
   assert.equal(normalize('EN-CYRL-gb'), 'en-Cyrl-GB', 'should fix casing')
