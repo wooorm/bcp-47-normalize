@@ -255,7 +255,7 @@ function onelement(node) {
   if (name === 'language') {
     const schema = parse(from, {normalize: false})
 
-    if (schema.irregular || schema.regular) {
+    if (schema?.type === 'irregular' || schema?.type === 'regular') {
       console.warn('Ignoring normalized value: %s -> %s', from, to)
       return
     }

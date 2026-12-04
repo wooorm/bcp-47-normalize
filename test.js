@@ -1,5 +1,5 @@
 /**
- * @import {Warning} from 'bcp-47'
+ * @import {Message, Options} from './index.js'
  */
 
 import assert from 'node:assert/strict'
@@ -27,90 +27,90 @@ test('bcp-47-normalize (basic)', async function (t) {
     'should ignore trailing stuff in forgiving mode'
   )
 
-  await t.test('should emit when given a warning function', function () {
-    let called = false
+  await t.test('should emit messages from `bcp-47`', function () {
+    /** @type {Array<Message>} */
+    const messages = []
 
-    normalize('en-aaa-bbb-ccc-ddd', {warning})
+    normalize('en-aaa-bbb-ccc-ddd', {
+      onmessage(message) {
+        messages.push(message)
+      }
+    })
 
-    assert.equal(called, true, 'should call')
-
-    /**
-     * Check a warning.
-     *
-     * @type {Warning}
-     */
-    function warning(reason, code, offset) {
-      assert.deepEqual(
-        [reason, code, offset],
-        [
-          'Too many extended language subtags, expected at most 3 subtags',
-          3,
-          14
-        ],
-        'warning'
-      )
-      called = true
-    }
+    assert.deepEqual(messages, [
+      {
+        actual: 'ddd',
+        fatal: true,
+        range: [15, 18],
+        reason:
+          'Unexpected extended language subtag `ddd`, expected at most 3 extended language subtags',
+        ruleId: 'extended-language-subtags-too-many',
+        source: 'bcp-47'
+      }
+    ])
   })
 
-  await t.test('should emit if deprecated tags can’t be fixed', function () {
-    let called = false
+  await t.test('should emit if deprecated regions can’t be fixed', function () {
+    /** @type {Array<Message>} */
+    const messages = []
 
-    normalize('pap-an', {warning})
+    normalize('pap-AN', {
+      onmessage(message) {
+        messages.push(message)
+      }
+    })
 
-    assert.equal(called, true, 'warning')
-
-    /**
-     * Check a warning.
-     *
-     * @type {Warning}
-     */
-    function warning(reason, code, offset) {
-      assert.deepEqual(
-        [reason, code, offset],
-        ['Deprecated region `an`, expected one of `cw`, `sx`, `bq`', -1, 4],
-        'warning'
-      )
-      called = true
-    }
+    assert.deepEqual(messages, [
+      {
+        actual: 'an',
+        expected: ['cw', 'sx', 'bq'],
+        fatal: false,
+        range: [4, 6],
+        reason:
+          'Unexpected deprecated region `an`, expected one of `cw`, `sx`, `bq`',
+        ruleId: 'region-deprecated',
+        source: 'bcp-47-normalize'
+      }
+    ])
   })
 
-  await t.test('should emit the offset of a deprecated region', function () {
-    /** @type {Array<number>} */
-    const offsets = []
-
-    normalize('an-an', {warning})
-    normalize('SR-Latn-YU', {warning})
-
-    assert.deepEqual(offsets, [3, 8])
-
-    /**
-     * Track the offset of a warning.
-     *
-     * @type {Warning}
-     */
-    function warning(_, code, offset) {
-      assert.equal(code, -1)
-      offsets.push(offset)
+  await t.test('should emit the range of a deprecated region', function () {
+    /** @type {Array<Message>} */
+    const messages = []
+    /** @type {Options} */
+    const options = {
+      onmessage(message) {
+        messages.push(message)
+      }
     }
+
+    normalize('an-an', options)
+    normalize('SR-Latn-YU', options)
+
+    assert.deepEqual(
+      messages.map((d) => d.range),
+      [
+        [3, 5],
+        [8, 10]
+      ]
+    )
   })
 
-  await t.test('should not emit if there are no deprecated tags', function () {
-    let called = false
+  await t.test(
+    'should not emit if there are no deprecated regions',
+    function () {
+      /** @type {Array<Message>} */
+      const messages = []
 
-    normalize('pap-cw', {warning})
+      normalize('pap-cw', {
+        onmessage(message) {
+          messages.push(message)
+        }
+      })
 
-    assert.equal(called, false, 'warning')
-
-    /**
-     * Track that a warning was emitted.
-     *
-     * @type {Warning}
-     */
-    function warning() {
-      called = true
+      assert.deepEqual(messages, [])
     }
-  })
+  )
 })
 
 test('bcp-47-normalize (normalize)', function () {
